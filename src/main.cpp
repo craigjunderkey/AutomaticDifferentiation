@@ -3,6 +3,7 @@
 #include "lexer.h"
 #include "parser.h"
 #include "function_evaluation.h"
+#include "forward_mode.h"
 
 int main(int argc, char *argv[])
 {
@@ -39,10 +40,6 @@ int main(int argc, char *argv[])
 			else
 			{
 				Tokens.emplace_back(std::move(CurrentToken));
-
-				// debug: print token type
-				//std::cout << "Found token: " << static_cast<uint32_t>(CurrentToken.Type)
-				//		  << ", \"" << CurrentToken.TextView << "\"\n";
 			}
 		}
 
@@ -116,7 +113,15 @@ int main(int argc, char *argv[])
 
 	// evaluate function
 	real FunctionValue = Evaluate(ParseResult.Root, ParseResult.Expressions.data());
-	std::cout << "Answer: " << FunctionValue << ".\n";
+	std::cout << "f\t= " << FunctionValue << "\n";
+
+	// evaluate and derive function
+	for (u32 VariableIndex = 0; VariableIndex < VariableCount; VariableIndex++)
+	{
+		variable *IndependentVariable = &ParseResult.Variables[VariableIndex];
+		value_and_partial ValueAndPartial = EvaluateAndDerive(ParseResult.Root, ParseResult.Expressions.data(), IndependentVariable);
+		std::cout << "∂f/∂" << IndependentVariable->Symbol << "\t= " << ValueAndPartial.Partial << "\n";
+	}
 	
 	return EXIT_SUCCESS;
 }
