@@ -4,118 +4,175 @@
 #include <charconv>
 #include <cstdlib>
 
-static const char *inputStream = nullptr;
-static const char *inputStreamStart = nullptr;
+static const char *InputStream = nullptr;
+static const char *InputStreamStart = nullptr;
 
-void SetLexerInput(const char *input)
+void SetLexerInput(const char *Input)
 {
-	inputStream = input;
-	inputStreamStart = input;
+	InputStream = Input;
+	InputStreamStart = Input;
 }
 
 const char *GetLexerInput()
 {
-	return inputStreamStart;
+	return InputStreamStart;
 }
 
-static bool RangeContainsCharacter(const char *start, const char *end, char searchCharacter)
+const char *TokenTypeToString(token_type TokenType)
 {
-	assert(start != nullptr);
-	assert(end != nullptr);
-
-	while (start <= end)
+	switch (TokenType)
 	{
-		if (*start == searchCharacter)
-		{
-			return true;
-		}
-		start++;
+	case token_type::LeftParen:		return "(";
+	case token_type::RightParen:	return ")";
+	case token_type::Constant:		return "constant";
+	case token_type::Variable:		return "variable";
+	case token_type::Sin:			return "sin";
+	case token_type::Cos:			return "cos";
+	case token_type::Exp:			return "exp";
+	case token_type::Log:			return "log";
+	case token_type::Plus:			return "+";
+	case token_type::Minus:			return "-";
+	case token_type::Divide:		return  "/";
+	case token_type::Multiply:		return "*";
+	case token_type::Pow:			return "pow";
 	}
 
-	return false;
+	return nullptr;
 }
 
-bool NextToken(Token *token, Token_Result_Info *resultInfo)
+bool NextToken(token *Token, token_result_info *ResultInfoOut)
 {
-	assert(inputStream != nullptr);
+	assert(InputStream != nullptr);
 
 	// skip any whitespace
-    while (isblank(*inputStream) && *inputStream != '\0')
+    while (isblank(*InputStream) && *InputStream != '\0')
 	{
-		inputStream++;
+		InputStream++;
 	}
 
 	// done if we found a null-terminating byte
-	if (*inputStream == '\0')
+	if (*InputStream == '\0')
 	{
 		return false;
 	}
 
 	// initialize token
-	*token = Token {};
-	*resultInfo = Token_Result_Info {};
-	token->offset = static_cast<uint32_t>(inputStream - inputStreamStart);
+	*Token = token {};
+	token_result_info ResultInfo = {};
+	Token->Offset = static_cast<uint32_t>(InputStream - InputStreamStart);
 
 	// advance until whitespace, (, ), or null-terminating byte
-	const char *tokenStart = inputStream;
-	while (!isblank(*inputStream)
-		   && *inputStream != '('
-		   && *inputStream != ')'
-		   && *inputStream != '\0')
+	const char *TokenStart = InputStream;
+	while (!isblank(*InputStream)
+		   && *InputStream != '('
+		   && *InputStream != ')'
+		   && *InputStream != '\0')
 	{
-		inputStream++;
+		InputStream++;
 	}
 
-	if (inputStream == tokenStart)
+	if (InputStream == TokenStart)
 	{
-		inputStream++;
+		InputStream++;
 	}
 	
-	uint32_t tokenLength = static_cast<uint32_t>(inputStream - tokenStart);
-	token->text = std::string_view(tokenStart, tokenLength);
+	uint32_t TokenLength = static_cast<uint32_t>(InputStream - TokenStart);
+	Token->TextView = std::string_view(TokenStart, TokenLength);
 	
 	// identify new token
-    if (*tokenStart == '(')
+    if (*TokenStart == '(')
 	{
-		token->type = Token_Type::LeftParen;
+		Token->Type = token_type::LeftParen;
 	}
-	else if (*tokenStart == ')')
+	else if (*TokenStart == ')')
 	{
-		token->type = Token_Type::RightParen;
+		Token->Type = token_type::RightParen;
 	}
-	else if (isdigit(*tokenStart))
+	else if (isdigit(*TokenStart) || (*TokenStart == '-' && TokenLength > 1))
 	{
-		std::from_chars_result parseResult;
-		
-	    if (RangeContainsCharacter(tokenStart, tokenStart + tokenLength, '.'))
-		{
-			token->type = Token_Type::RealLiteral;
-			parseResult =
-				std::from_chars(tokenStart, tokenStart + tokenLength, token->valueReal);
-		}
-		else
-		{
-			token->type = Token_Type::IntLiteral;
-		    parseResult =
-				std::from_chars(tokenStart, tokenStart + tokenLength, token->valueInt);
-		}
+		std::from_chars_result ParseResult;
+		Token->Type = token_type::Constant;
+		ParseResult =
+			std::from_chars(TokenStart, TokenStart + TokenLength, Token->ValueReal);
 
-		if (parseResult.ptr != tokenStart + tokenLength)
+		// check for parse errors
+		if (ParseResult.ptr != TokenStart + TokenLength)
 		{
-			resultInfo->isError = true;
-			resultInfo->errorExplanation = "Could not parse number.";
+			ResultInfo.IsError = true;
+			ResultInfo.ErrorExplanation = "Could not parse number.";
 		}
 	}
-	else if (islower(*tokenStart) && tokenLength == 1)
+	else if (islower(*TokenStart) && TokenLength == 1)
 	{
-		token->type = Token_Type::Variable;
-		token->valueChar = *tokenStart;
+		Token->Type = token_type::Variable;
+		Token->ValueChar = *TokenStart;
+	}
+	// unary operators
+	else if (Token->TextView == TokenTypeToString(token_type::Sin))
+	{
+		Token->Type = token_type::Sin;
+	}
+	else if (Token->TextView == TokenTypeToString(token_type::Cos))
+	{
+		Token->Type = token_type::Cos;
+	}
+	else if (Token->TextView == TokenTypeToString(token_type::Exp))
+	{
+		Token->Type = token_type::Exp;
+	}
+	else if (Token->TextView == TokenTypeToString(token_type::Log))
+	{
+		Token->Type = token_type::Log;
+	}
+	// binary operators
+	else if (Token->TextView == TokenTypeToString(token_type::Plus))
+	{
+		Token->Type = token_type::Plus;
+	}
+	else if (Token->TextView == TokenTypeToString(token_type::Minus))
+	{
+		Token->Type = token_type::Minus;
+	}
+	else if (Token->TextView == TokenTypeToString(token_type::Divide))
+	{
+		Token->Type = token_type::Divide;
+	}
+	else if (Token->TextView == TokenTypeToString(token_type::Multiply))
+	{
+		Token->Type = token_type::Multiply;
+	}
+	else if (Token->TextView == TokenTypeToString(token_type::Pow))
+	{
+		Token->Type = token_type::Pow;
 	}
 	else
 	{
-		resultInfo->isError = true;
-		resultInfo->errorExplanation = "Token not recognized.";
+		ResultInfo.IsError = true;
+		ResultInfo.ErrorExplanation = "Token not recognized.";
+	}
+
+	// report result if the user supplied a pointer
+	if (ResultInfoOut)
+	{
+		*ResultInfoOut = ResultInfo;
 	}
 
 	return true;
+}
+
+bool IsUnaryOperator(token_type TokenType)
+{
+	return TokenType == token_type::Sin
+		|| TokenType == token_type::Cos
+		|| TokenType == token_type::Exp
+		|| TokenType == token_type::Log;
+}
+
+bool IsBinaryOperator(token_type TokenType)
+{
+	return TokenType == token_type::Plus
+		|| TokenType == token_type::Minus
+		|| TokenType == token_type::Divide
+		|| TokenType == token_type::Multiply
+		|| TokenType == token_type::Pow;
 }

@@ -1,14 +1,13 @@
-#include <cstdint>
+#pragma once
+
+#include "types.h"
 #include <string_view>
 
-using real = double;
-
-enum class Token_Type
+enum class token_type
 {
 	LeftParen,
 	RightParen,
-	IntLiteral,
-	RealLiteral,
+	Constant,
 	Variable,
 
 	// unary operators
@@ -25,25 +24,30 @@ enum class Token_Type
 	Pow
 };
 
-struct Token
+struct token
 {
-	Token_Type type;
-	uint32_t offset;
-	std::string_view text;
+	token_type Type;
+	u32 Offset;
+	std::string_view TextView;
 	union
 	{
-		int valueInt;
-		real valueReal;
-		char valueChar;
+		real ValueReal;
+		char ValueChar;
 	};
 };
 
-struct Token_Result_Info
+struct token_result_info
 {
-	bool isError;
-	const char *errorExplanation;
+	bool IsError;
+	const char *ErrorExplanation;
 };
 
-void SetLexerInput(const char *input);
+void SetLexerInput(const char *Input);
 const char *GetLexerInput();
-bool NextToken(Token *token, Token_Result_Info *errorInfo);
+
+bool NextToken(token *Token, token_result_info *ResultInfo);
+
+const char *TokenTypeToString(token_type TokenType);
+
+bool IsUnaryOperator(token_type TokenType);
+bool IsBinaryOperator(token_type TokenType);

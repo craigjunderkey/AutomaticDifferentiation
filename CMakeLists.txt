@@ -6,4 +6,4 @@ file(GLOB_RECURSE SOURCES
     src/*.c*
 )
 
-add_executable(${PROJECT_NAME} ${SOURCES})
+add_executable(autodiff ${SOURCES})
