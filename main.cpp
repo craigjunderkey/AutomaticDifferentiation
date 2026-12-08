@@ -18,9 +18,11 @@ int main(int argc, char *argv[])
 
 	while (NextToken(&token, &resultInfo))
 	{
+		// check for error
 		if (resultInfo.isError)
 		{
 			foundError = true;
+			
 			std::cerr << "Lexer error @ offset " << token.offset
 					  << " for \"" << token.text << "\".\n";
 
@@ -29,6 +31,8 @@ int main(int argc, char *argv[])
 				std::cerr << '\t' << resultInfo.errorExplanation << '\n';
 			}
 		}
+
+		// debug: print token type
 		std::cout << "Found token: " << static_cast<uint32_t>(token.type)
 				  << ", \"" << token.text << "\"\n";
 	}
