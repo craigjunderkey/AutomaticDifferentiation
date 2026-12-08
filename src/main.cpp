@@ -2,6 +2,7 @@
 #include <cstdlib>
 #include "lexer.h"
 #include "parser.h"
+#include "function_evaluation.h"
 
 int main(int argc, char *argv[])
 {
@@ -112,6 +113,10 @@ int main(int argc, char *argv[])
 		std::cout << Variable->Symbol << " = ";
 		std::cin >> Variable->Value;
 	}
+
+	// evaluate function
+	real FunctionValue = Evaluate(ParseResult.Root, ParseResult.Expressions.data());
+	std::cout << "Answer: " << FunctionValue << ".\n";
 	
 	return EXIT_SUCCESS;
 }

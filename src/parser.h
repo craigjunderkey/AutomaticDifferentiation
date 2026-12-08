@@ -33,7 +33,7 @@ enum class unary_expression_type
 struct unary_expression
 {
 	unary_expression_type Type;
-	expression *Child;
+	u32 ChildIndex;
 };
 
 enum class binary_expression_type
@@ -48,8 +48,8 @@ enum class binary_expression_type
 struct binary_expression
 {
 	binary_expression_type Type;
-	expression *LeftChild;
-	expression *RightChild;
+	u32 LeftChildIndex;
+	u32 RightChildIndex;
 };
 
 enum class expression_type

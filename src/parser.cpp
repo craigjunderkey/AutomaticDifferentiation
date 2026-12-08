@@ -68,8 +68,9 @@ static bool ExpectToken(const token *Token, token_type ExpectedTokenType)
 
 struct parse_expression_result
 {
+	bool IsError;
 	const token *TokenCursor;
-	expression *Expression;
+	u32 ExpressionIndex;
 };
 
 static parse_expression_result
@@ -101,7 +102,7 @@ ParseExpression(const token *Tokens, u32 TokensLeft,
 		parse_expression_result ChildParseResult
 			= ParseExpression(CurrentToken, TokensLeft, Expressions, Variables);
 
-		if (ChildParseResult.Expression)
+		if (!ChildParseResult.IsError)
 		{
 			u32 TokensConsumed = ChildParseResult.TokenCursor - CurrentToken;
 			TokensLeft -= TokensConsumed;
@@ -117,7 +118,7 @@ ParseExpression(const token *Tokens, u32 TokensLeft,
 		// expect <unary-op> | <binary-op>
 		if (!Advance())
 		{
-			return parse_expression_result {};
+			return parse_expression_result { .IsError = true };
 		}
 		
 		if (IsBinaryOperator(CurrentToken->Type))
@@ -127,21 +128,21 @@ ParseExpression(const token *Tokens, u32 TokensLeft,
 				= TokenTypeToBinaryExpressionType(CurrentToken->Type);
 			if (!Advance())
 			{
-				return parse_expression_result {};
+				return parse_expression_result { .IsError = true };
 			}
 
 			// parse left child
 			parse_expression_result LeftChildParseResult = ParseChild();
-			if (!LeftChildParseResult.Expression)
+			if (LeftChildParseResult.IsError)
 			{
-				return parse_expression_result {};
+				return parse_expression_result { .IsError = true };
 			}
 			
 			// parse right child
 			parse_expression_result RightChildParseResult = ParseChild();
-			if (!RightChildParseResult.Expression)
+			if (RightChildParseResult.IsError)
 			{
-				return parse_expression_result {};
+				return parse_expression_result { .IsError = true };
 			}
 
 			// produce expression
@@ -149,8 +150,8 @@ ParseExpression(const token *Tokens, u32 TokensLeft,
 				.Type = expression_type::Binary,
 				.BinaryExpression = binary_expression {
 					.Type = BinaryExpressionType,
-					.LeftChild = LeftChildParseResult.Expression,
-					.RightChild = RightChildParseResult.Expression
+					.LeftChildIndex = LeftChildParseResult.ExpressionIndex,
+					.RightChildIndex = RightChildParseResult.ExpressionIndex
 				}
 			};
 
@@ -169,9 +170,9 @@ ParseExpression(const token *Tokens, u32 TokensLeft,
 
 			// parse child
 			parse_expression_result ChildParseResult = ParseChild();
-			if (!ChildParseResult.Expression)
+			if (ChildParseResult.IsError)
 			{
-				return parse_expression_result {};
+				return parse_expression_result { .IsError = true };
 			}
 
 			// produce expression
@@ -179,7 +180,7 @@ ParseExpression(const token *Tokens, u32 TokensLeft,
 				.Type = expression_type::Unary,
 				.UnaryExpression = unary_expression {
 					.Type = UnaryExpressionType,
-					.Child = ChildParseResult.Expression
+					.ChildIndex = ChildParseResult.ExpressionIndex
 				}
 			};
 
@@ -245,7 +246,7 @@ ParseExpression(const token *Tokens, u32 TokensLeft,
 	Expressions.emplace_back(std::move(ExpressionProduced));
 	parse_expression_result Result = {
 		.TokenCursor = CurrentToken,
-		.Expression = Expressions.data() + Expressions.size() - 1
+		.ExpressionIndex = static_cast<u32>(Expressions.size() - 1)
 	};
 	
 	return Result;
@@ -294,7 +295,7 @@ parse_token_stream_result ParseTokenStream(const token *Tokens, u32 TokenCount)
 	// create parse tree
 	parse_expression_result ParseExpressionResult
 		= ParseExpression(Tokens, TokenCount, ParseResult.Expressions, ParseResult.Variables);
-	ParseResult.Root = &ParseResult.Expressions[0];
+	ParseResult.Root = ParseResult.Expressions.data() + ParseResult.Expressions.size() - 1;
 
 	// check for leftover tokens
     if (ParseExpressionResult.TokenCursor < Tokens + TokenCount)
@@ -306,5 +307,5 @@ parse_token_stream_result ParseTokenStream(const token *Tokens, u32 TokenCount)
 		ParseErrors.emplace_back(std::move(ParseError));
 	}
 
-	return ParseResult;
+	return std::move(ParseResult);
 }
