@@ -1,9 +1,46 @@
 #include <iostream>
 #include <cstdlib>
+#include <cmath>
+#include <limits>
 #include "lexer.h"
 #include "parser.h"
 #include "function_evaluation.h"
 #include "forward_mode.h"
+#include "finite_difference.h"
+
+static constexpr real MACHINE_EPSILON = std::numeric_limits<real>::epsilon();
+
+static void DoFunctionEvaluation(parse_token_stream_result *ParseResult)
+{
+	std::cout << "\n--Evaluation of f\n";
+	real FunctionValue = Evaluate(ParseResult->Root, ParseResult->Expressions.data());
+	std::cout << "f\t= " << FunctionValue << "\n";
+}
+
+static void DoGradientEvaluationWithForwardMode(parse_token_stream_result *ParseResult)
+{
+	std::cout << "\n--Evaluation of ∇f using forward mode\n";
+	u32 VariableCount = ParseResult->Variables.size();
+	for (u32 VariableIndex = 0; VariableIndex < VariableCount; VariableIndex++)
+	{
+		variable *IndependentVariable = &ParseResult->Variables[VariableIndex];
+		value_and_partial ValueAndPartial = EvaluateAndDerive(ParseResult->Root, ParseResult->Expressions.data(), IndependentVariable);
+		std::cout << "∂f/∂" << IndependentVariable->Symbol << "\t= " << ValueAndPartial.Partial << "\n";
+	}
+}
+
+static void DoGradientEvaluationWithFiniteDifference(parse_token_stream_result *ParseResult)
+{
+	std::cout << "\n--Evaluation of ∇f using central difference\n";
+	u32 VariableCount = ParseResult->Variables.size();
+	real Spacing = std::sqrt(MACHINE_EPSILON);
+	for (u32 VariableIndex = 0; VariableIndex < VariableCount; VariableIndex++)
+	{
+		variable *IndependentVariable = &ParseResult->Variables[VariableIndex];
+		real Partial = EvaluateFiniteDifference(ParseResult->Root, ParseResult->Expressions.data(), IndependentVariable, Spacing);
+		std::cout << "∂f/∂" << IndependentVariable->Symbol << "\t= " << Partial << "\n";
+	}
+}
 
 int main(int argc, char *argv[])
 {
@@ -111,16 +148,12 @@ int main(int argc, char *argv[])
 		std::cin >> Variable->Value;
 	}
 
-	// evaluate function
-	real FunctionValue = Evaluate(ParseResult.Root, ParseResult.Expressions.data());
-	std::cout << "f\t= " << FunctionValue << "\n";
-
-	// evaluate and derive function
-	for (u32 VariableIndex = 0; VariableIndex < VariableCount; VariableIndex++)
+	// do analysis
+	DoFunctionEvaluation(&ParseResult);
+	if (VariableCount > 0)
 	{
-		variable *IndependentVariable = &ParseResult.Variables[VariableIndex];
-		value_and_partial ValueAndPartial = EvaluateAndDerive(ParseResult.Root, ParseResult.Expressions.data(), IndependentVariable);
-		std::cout << "∂f/∂" << IndependentVariable->Symbol << "\t= " << ValueAndPartial.Partial << "\n";
+		DoGradientEvaluationWithForwardMode(&ParseResult);
+		DoGradientEvaluationWithFiniteDifference(&ParseResult);
 	}
 	
 	return EXIT_SUCCESS;
