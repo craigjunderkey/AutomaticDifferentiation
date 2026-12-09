@@ -1,3 +1,4 @@
+```
 <expression> ::= "(" <binary-op> <expression> <expression> ")"
 	| "(" <unary-op> <expression> ")"
 	| <variable>
@@ -11,3 +12,4 @@
 <digit-list> ::= <digit> | <digit> <digit-list>
 <digit> ::= "0" | ... | "9"
 <variable> ::= "a" | ... | "z"
+```
