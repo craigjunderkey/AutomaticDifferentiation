@@ -2,12 +2,14 @@
 #include <cstdlib>
 #include <cmath>
 #include <limits>
+#include <string_view>
 #include "lexer.h"
 #include "parser.h"
 #include "function_evaluation.h"
 #include "forward_mode.h"
 #include "finite_difference.h"
 #include "latex_conversion.h"
+#include "tests.h"
 
 static constexpr real MACHINE_EPSILON = std::numeric_limits<real>::epsilon();
 
@@ -54,10 +56,23 @@ static void DoLatexConversions(parse_token_stream_result *ParseResult)
 
 int main(int argc, char *argv[])
 {
-    if (argc != 2)
+    if (argc < 2)
 	{
 		std::cout << "usage: autodiff <expression>\n";
 		return EXIT_FAILURE;
+	}
+	else if (argc == 3)
+	{
+		if (std::string_view { argv[1] } == "--compare")
+		{
+			std::filesystem::path TestDirectory { argv[2] };
+			DoTests(TestDirectory);
+			return EXIT_SUCCESS;
+		}
+		else
+		{
+			return EXIT_FAILURE;
+		}
 	}
 	
 	// lex user input
