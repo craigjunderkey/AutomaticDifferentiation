@@ -48,8 +48,8 @@ static void DoLatexConversions(parse_token_stream_result *ParseResult)
 	std::cout << "\n--Function decomposition converted to LaTeX forest\n";
 	OutputSyntaxTree(ParseResult, std::cout);
 
-	std::cout << "\n--Parse tree converted to LaTeX computational graph\n";
-	OutputComputationalGraph(ParseResult, std::cout);
+	//std::cout << "\n--Parse tree converted to LaTeX computational graph\n";
+	//OutputComputationalGraph(ParseResult, std::cout);
 }
 
 int main(int argc, char *argv[])
