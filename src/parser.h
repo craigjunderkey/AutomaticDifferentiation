@@ -1,5 +1,4 @@
 #pragma once
-
 #include "lexer.h"
 #include "types.h"
 #include <vector>
@@ -102,3 +101,5 @@ bool NextParseError(parse_error *Error);
 
 binary_expression_type TokenTypeToBinaryExpressionType(token_type TokenType);
 unary_expression_type TokenTypeToUnaryExpressionType(token_type TokenType);
+token_type BinaryExpressionTypeToTokenType(binary_expression_type BinaryExpressionType);
+token_type UnaryExpressionTypeToTokenType(unary_expression_type UnaryExpressionType);

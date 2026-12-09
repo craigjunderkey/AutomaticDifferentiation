@@ -7,6 +7,7 @@
 #include "function_evaluation.h"
 #include "forward_mode.h"
 #include "finite_difference.h"
+#include "latex_conversion.h"
 
 static constexpr real MACHINE_EPSILON = std::numeric_limits<real>::epsilon();
 
@@ -40,6 +41,15 @@ static void DoGradientEvaluationWithFiniteDifference(parse_token_stream_result *
 		real Partial = EvaluateFiniteDifference(ParseResult->Root, ParseResult->Expressions.data(), IndependentVariable, Spacing);
 		std::cout << "∂f/∂" << IndependentVariable->Symbol << "\t= " << Partial << "\n";
 	}
+}
+
+static void DoLatexConversions(parse_token_stream_result *ParseResult)
+{
+	std::cout << "\n--Function decomposition converted to LaTeX forest\n";
+	OutputSyntaxTree(ParseResult, std::cout);
+
+	std::cout << "\n--Parse tree converted to LaTeX computational graph\n";
+	OutputComputationalGraph(ParseResult, std::cout);
 }
 
 int main(int argc, char *argv[])
@@ -155,6 +165,9 @@ int main(int argc, char *argv[])
 		DoGradientEvaluationWithForwardMode(&ParseResult);
 		DoGradientEvaluationWithFiniteDifference(&ParseResult);
 	}
+
+	// do LaTeX conversions
+	DoLatexConversions(&ParseResult);
 	
 	return EXIT_SUCCESS;
 }

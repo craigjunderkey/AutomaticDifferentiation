@@ -47,6 +47,31 @@ unary_expression_type TokenTypeToUnaryExpressionType(token_type TokenType)
 	}
 }
 
+token_type BinaryExpressionTypeToTokenType(binary_expression_type BinaryExpressionType)
+{
+	switch (BinaryExpressionType)
+	{
+	case binary_expression_type::Plus:		return token_type::Plus;
+	case binary_expression_type::Minus:		return token_type::Minus;
+	case binary_expression_type::Divide:	return token_type::Divide;
+	case binary_expression_type::Multiply:	return token_type::Multiply;
+	case binary_expression_type::Pow:		return token_type::Pow;
+	default:                                return {};
+	}
+}
+
+token_type UnaryExpressionTypeToTokenType(unary_expression_type UnaryExpressionType)
+{
+	switch (UnaryExpressionType)
+	{
+	case unary_expression_type::Sin:		return token_type::Sin;
+	case unary_expression_type::Cos:		return token_type::Cos;
+	case unary_expression_type::Exp:		return token_type::Exp;
+	case unary_expression_type::Log:		return token_type::Log;
+	default:                                return {};
+	}
+}
+
 static bool ExpectToken(const token *Token, token_type ExpectedTokenType)
 {
 	if (Token->Type != ExpectedTokenType)
